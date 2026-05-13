@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="מסע ישראל" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>מסע הערים בישראל</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; width: 100%; min-height: 100%; }
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(180deg, #dff6ff 0%, #f8fbff 100%);
+      color: #172033;
+      overflow-x: hidden;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .screen {
+      width: 100%;
+      max-width: 430px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .top {
+      background: #0ea5e9;
+      color: white;
+      border-radius: 18px;
+      padding: 12px 10px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    h1 { margin: 0; font-size: 23px; }
+    .subtitle { margin: 5px 0 0; font-size: 13px; }
+    .card {
+      background: white;
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 5px 16px rgba(15,23,42,0.12);
+    }
+    .setup h2, .question h2 { margin: 0 0 9px; font-size: 19px; }
+    .character-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+    .character-btn {
+      height: 58px;
+      border-radius: 16px;
+      border: 3px solid #e2e8f0;
+      background: #f8fafc;
+      font-size: 31px;
+      cursor: pointer;
+      touch-action: manipulation;
+      line-height: 1;
+    }
+    .character-btn.selected {
+      border-color: #0ea5e9;
+      background: #e0f2fe;
+      transform: scale(1.03);
+    }
+    .start-row, .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 10px;
+    }
+    button {
+      font-family: Arial, sans-serif;
+      touch-action: manipulation;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .primary, .secondary {
+      border: 0;
+      border-radius: 14px;
+      padding: 13px 10px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .primary { background: #0ea5e9; color: white; }
+    .secondary { background: #e5e7eb; color: #111827; }
+    .music-btn {
+      margin-top: 9px;
+      width: 100%;
+      border: 0;
+      border-radius: 14px;
+      padding: 12px;
+      background: #fef3c7;
+      color: #78350f;
+      font-weight: bold;
+      font-size: 15px;
+    }
+    .install-note {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 14px;
+      padding: 9px;
+      margin-top: 9px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .map-card { padding: 8px; }
+    .map-wrap {
+      position: relative;
+      width: 100%;
+      height: 390px;
+      background: #ecfeff;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid #bae6fd;
+    }
+    svg { width: 100%; height: 100%; display: block; }
+    .city {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      width: 70px;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .city-dot {
+      width: 15px;
+      height: 15px;
+      margin: 0 auto 2px;
+      border-radius: 50%;
+      border: 2px solid white;
+      background: #94a3b8;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+    }
+    .city.done .city-dot { background: #22c55e; }
+    .city.active .city-dot { background: #f97316; transform: scale(1.25); }
+    .city-name {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: bold;
+      background: rgba(255,255,255,0.88);
+      border-radius: 8px;
+      padding: 2px 4px;
+      white-space: nowrap;
+    }
+    .player {
+      position: absolute;
+      font-size: 32px;
+      transform: translate(-50%, -85%);
+      transition: left 0.45s ease, top 0.45s ease;
+      filter: drop-shadow(0 3px 3px rgba(0,0,0,0.28));
+      z-index: 5;
+      pointer-events: none;
+    }
+    .progress {
+      font-weight: bold;
+      font-size: 14px;
+      color: #0369a1;
+      margin-bottom: 6px;
+    }
+    .city-info {
+      background: #f8fafc;
+      border-radius: 13px;
+      padding: 9px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    #questionText { margin: 0 0 9px; font-size: 17px; }
+    .answers {
+      display: grid;
+      gap: 8px;
+    }
+    .answer {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px;
+      border: 0;
+      border-radius: 13px;
+      background: #e0f2fe;
+      font-size: 16px;
+      cursor: pointer;
+      text-align: right;
+      color: #0f172a;
+    }
+    .answer:active { transform: scale(0.99); background: #bae6fd; }
+    .feedback {
+      min-height: 26px;
+      font-weight: bold;
+      margin-top: 8px;
+      font-size: 15px;
+    }
+    .ok { color: #16a34a; }
+    .bad { color: #dc2626; }
+    .hidden { display: none !important; }
+    .game-area.hidden { display: none !important; }
+    .game-area { display: flex; flex-direction: column; gap: 10px; }
+    @media (max-width: 360px) {
+      h1 { font-size: 21px; }
+      .map-wrap { height: 350px; }
+      .city-name { font-size: 10px; }
+      .character-btn { height: 52px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="screen">
+    <section class="top">
+      <h1>מסע הערים בישראל</h1>
+      <p class="subtitle">משחק ערים לילדים — מתאים לאייפון</p>
+    </section>
+
+    <section class="card setup" id="setupCard">
+      <h2>1. בחרו דמות</h2>
+      <div class="character-row" id="characterRow">
+        <button type="button" class="character-btn selected" data-character="boy">🧒</button>
+        <button type="button" class="character-btn" data-character="girl">👧</button>
+        <button type="button" class="character-btn" data-character="hero">🦸</button>
+        <button type="button" class="character-btn" data-character="wizard">🧙</button>
+        <button type="button" class="character-btn" data-character="dog">🐶</button>
+        <button type="button" class="character-btn" data-character="car">🚗</button>
+      </div>
+      <div class="start-row">
+        <button type="button" class="primary" id="startBtn">התחל משחק</button>
+        <button type="button" class="secondary" id="resetBtnTop">איפוס</button>
+      </div>
+      <button type="button" class="music-btn" id="musicBtn">🔈 מוזיקה: כבוי</button>
+      <div class="install-note">
+        התקנה באייפון: פתח בספארי → שיתוף → הוסף למסך הבית.
+      </div>
+    </section>
+
+    <section class="game-area hidden" id="gameArea">
+      <section class="card map-card">
+        <div class="map-wrap" id="mapWrap">
+          <svg viewBox="0 0 300 430" preserveAspectRatio="xMidYMid meet" aria-label="מפה סכמטית של ישראל">
+            <path d="M151 15 C176 48 176 88 166 125 C190 158 190 201 171 238 C184 275 167 319 181 358 C169 390 150 417 132 426 C119 389 117 352 125 322 C103 289 105 245 114 216 C95 176 101 132 121 102 C116 66 126 35 151 15 Z" fill="#bbf7d0" stroke="#15803d" stroke-width="3"/>
+            <path d="M180 359 C215 373 246 394 276 426" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" opacity="0.65"/>
+            <path d="M150 62 L132 108 L145 168 L155 215 L139 264 L162 333 L143 389" fill="none" stroke="#f97316" stroke-width="4" stroke-dasharray="7 7" stroke-linecap="round"/>
+          </svg>
+          <div class="player" id="player">🧒</div>
+        </div>
+      </section>
+
+      <section class="card question">
+        <div class="progress" id="progress"></div>
+        <h2 id="cityTitle"></h2>
+        <div class="city-info" id="cityInfo"></div>
+        <h3 id="questionText"></h3>
+        <div class="answers" id="answers"></div>
+        <div class="feedback" id="feedback"></div>
+        <div class="controls">
+          <button type="button" class="primary hidden" id="nextBtn">המשך</button>
+          <button type="button" class="secondary" id="restartBtn">התחל מחדש</button>
+        </div>
+        <button type="button" class="music-btn" id="musicBtnGame">🔈 מוזיקה: כבוי</button>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var characterMap = { boy:"🧒", girl:"👧", hero:"🦸", wizard:"🧙", dog:"🐶", car:"🚗" };
+      var route = [
+        { name:"חיפה", x:50, y:14, info:"עיר נמל בצפון ישראל, מוכרת בזכות הכרמל, הנמל והגנים הבהאיים.",
+          questions:[{q:"על איזה הר נמצאת חיפה?", answers:["הכרמל","החרמון","תבור","הגלבוע"], correct:0},
+                     {q:"מה יש בחיפה?", answers:["נמל גדול","ים המלח","מדבר סהרה","פירמידות"], correct:0}] },
+        { name:"תל אביב", x:44, y:25, info:"עיר מרכזית לחוף הים התיכון, ידועה בחופים, תרבות, עסקים וטכנולוגיה.",
+          questions:[{q:"ליד איזה ים נמצאת תל אביב?", answers:["הים התיכון","ים סוף","הכנרת","ים המלח"], correct:0},
+                     {q:"מה מפורסם בתל אביב?", answers:["חופים וטיילת","שלג קבוע","הר געש","קרחון ענק"], correct:0}] },
+        { name:"ירושלים", x:48, y:39, info:"בירת ישראל, עיר עתיקה וקדושה עם אתרים היסטוריים רבים.",
+          questions:[{q:"מהי ירושלים?", answers:["בירת ישראל","אי באוקיינוס","מדינה באירופה","נהר"], correct:0},
+                     {q:"איזה אתר מפורסם נמצא בעיר העתיקה?", answers:["הכותל המערבי","מגדל אייפל","קולוסיאום","פסל החירות"], correct:0}] },
+        { name:"באר שבע", x:52, y:50, info:"העיר הגדולה בנגב, מכונה לעיתים בירת הנגב.",
+          questions:[{q:"באיזה אזור נמצאת באר שבע?", answers:["הנגב","הגליל","הגולן","השרון"], correct:0},
+                     {q:"איך מכנים את באר שבע?", answers:["בירת הנגב","עיר הקרח","עיר האגמים","עיר השלג"], correct:0}] },
+        { name:"מצפה רמון", x:46, y:62, info:"יישוב בנגב ליד מכתש רמון, אחד מנופי המדבר המפורסמים בישראל.",
+          questions:[{q:"ליד מה נמצאת מצפה רמון?", answers:["מכתש רמון","הכנרת","נמל חיפה","החרמון"], correct:0},
+                     {q:"איזה נוף רואים באזור?", answers:["מדבר ומכתש","יער גשם","קרחון","ג'ונגל"], correct:0}] },
+        { name:"אילת", x:48, y:91, info:"העיר הדרומית בישראל, נמצאת על חוף ים סוף.",
+          questions:[{q:"ליד איזה ים נמצאת אילת?", answers:["ים סוף","הים התיכון","הכנרת","הים השחור"], correct:0},
+                     {q:"איפה נמצאת אילת בישראל?", answers:["בדרום","בצפון","במרכז","במערב אירופה"], correct:0}] }
+      ];
+
+      var selectedCharacterKey = "boy", cityIndex = 0, questionIndex = 0, answeredCorrectly = false;
+      var audioCtx = null, musicTimer = null, musicOn = false;
+
+      var setupCard = document.getElementById("setupCard");
+      var gameArea = document.getElementById("gameArea");
+      var characterRow = document.getElementById("characterRow");
+      var mapWrap = document.getElementById("mapWrap");
+      var player = document.getElementById("player");
+      var progress = document.getElementById("progress");
+      var cityTitle = document.getElementById("cityTitle");
+      var cityInfo = document.getElementById("cityInfo");
+      var questionText = document.getElementById("questionText");
+      var answers = document.getElementById("answers");
+      var feedback = document.getElementById("feedback");
+      var nextBtn = document.getElementById("nextBtn");
+      var restartBtn = document.getElementById("restartBtn");
+      var startBtn = document.getElementById("startBtn");
+      var resetBtnTop = document.getElementById("resetBtnTop");
+      var musicBtn = document.getElementById("musicBtn");
+      var musicBtnGame = document.getElementById("musicBtnGame");
+
+      function safeGet(key, fallback) { try { var v = localStorage.getItem(key); return v == null ? fallback : v; } catch(e) { return fallback; } }
+      function safeSet(key, value) { try { localStorage.setItem(key, value); } catch(e) {} }
+
+      function loadProgress() {
+        selectedCharacterKey = safeGet("cityQuestCharacterKey", "boy");
+        if (!characterMap[selectedCharacterKey]) selectedCharacterKey = "boy";
+        cityIndex = parseInt(safeGet("cityQuestCityIndex", "0"), 10);
+        questionIndex = parseInt(safeGet("cityQuestQuestionIndex", "0"), 10);
+        if (isNaN(cityIndex)) cityIndex = 0;
+        if (isNaN(questionIndex)) questionIndex = 0;
+      }
+      function saveProgress() {
+        safeSet("cityQuestCharacterKey", selectedCharacterKey);
+        safeSet("cityQuestCityIndex", String(cityIndex));
+        safeSet("cityQuestQuestionIndex", String(questionIndex));
+      }
+      function updateMusicButtons() {
+        var text = musicOn ? "🔊 מוזיקה: פועל" : "🔈 מוזיקה: כבוי";
+        musicBtn.textContent = text;
+        musicBtnGame.textContent = text;
+      }
+      function beep(freq, start, duration, volume) {
+        if (!audioCtx) return;
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + start);
+        gain.gain.setValueAtTime(0.0001, audioCtx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(volume, audioCtx.currentTime + start + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + start + duration);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + start);
+        osc.stop(audioCtx.currentTime + start + duration + 0.03);
+      }
+      function playLoopOnce() {
+        var notes = [392, 440, 494, 523, 494, 440, 392, 330];
+        for (var i=0; i<notes.length; i++) beep(notes[i], i * 0.24, 0.18, 0.035);
+      }
+      function startMusic() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          if (musicTimer) clearInterval(musicTimer);
+          musicOn = true;
+          playLoopOnce();
+          musicTimer = setInterval(playLoopOnce, 2100);
+          updateMusicButtons();
+        } catch(e) {
+          musicOn = false;
+          updateMusicButtons();
+        }
+      }
+      function stopMusic() {
+        if (musicTimer) clearInterval(musicTimer);
+        musicTimer = null;
+        musicOn = false;
+        updateMusicButtons();
+      }
+      function toggleMusic() { musicOn ? stopMusic() : startMusic(); }
+
+      function updateCharacterButtons() {
+        var buttons = characterRow.querySelectorAll(".character-btn");
+        for (var i = 0; i < buttons.length; i++) {
+          var key = buttons[i].getAttribute("data-character");
+          buttons[i].classList.toggle("selected", key === selectedCharacterKey);
+        }
+        player.textContent = characterMap[selectedCharacterKey] || "🧒";
+      }
+      function bindCharacterButtons() {
+        var buttons = characterRow.querySelectorAll(".character-btn");
+        for (var i=0; i<buttons.length; i++) {
+          buttons[i].onclick = function () {
+            selectedCharacterKey = this.getAttribute("data-character") || "boy";
+            updateCharacterButtons();
+            saveProgress();
+          };
+        }
+      }
+      function renderCities() {
+        var oldCities = mapWrap.querySelectorAll(".city");
+        for (var i=0; i<oldCities.length; i++) oldCities[i].parentNode.removeChild(oldCities[i]);
+        for (var j=0; j<route.length; j++) {
+          var city = route[j];
+          var el = document.createElement("div");
+          el.className = "city" + (j < cityIndex ? " done" : "") + (j === cityIndex ? " active" : "");
+          el.style.left = city.x + "%";
+          el.style.top = city.y + "%";
+          el.innerHTML = '<div class="city-dot"></div><div class="city-name">' + city.name + '</div>';
+          mapWrap.appendChild(el);
+        }
+      }
+      function movePlayer() {
+        var city = route[cityIndex];
+        player.textContent = characterMap[selectedCharacterKey] || "🧒";
+        player.style.left = city.x + "%";
+        player.style.top = city.y + "%";
+      }
+      function getShuffledAnswers(question) {
+        var arr = [];
+        for (var i=0; i<question.answers.length; i++) arr.push({ text: question.answers[i], isCorrect: i === question.correct });
+        for (var j=arr.length-1; j>0; j--) {
+          var k = Math.floor(Math.random() * (j+1));
+          var tmp = arr[j]; arr[j] = arr[k]; arr[k] = tmp;
+        }
+        return arr;
+      }
+      function renderQuestion() {
+        if (cityIndex < 0) cityIndex = 0;
+        if (cityIndex >= route.length) cityIndex = route.length - 1;
+        if (questionIndex < 0) questionIndex = 0;
+        if (questionIndex >= route[cityIndex].questions.length) questionIndex = 0;
+
+        answeredCorrectly = false;
+        nextBtn.classList.add("hidden");
+        feedback.textContent = "";
+        feedback.className = "feedback";
+
+        var city = route[cityIndex];
+        var question = city.questions[questionIndex];
+        progress.textContent = "עיר " + (cityIndex + 1) + " מתוך " + route.length + " | שאלה " + (questionIndex + 1) + " מתוך " + city.questions.length;
+        cityTitle.textContent = city.name;
+        cityInfo.textContent = city.info;
+        questionText.textContent = question.q;
+        answers.innerHTML = "";
+
+        var shuffled = getShuffledAnswers(question);
+        for (var i=0; i<shuffled.length; i++) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "answer";
+          btn.textContent = shuffled[i].text;
+          btn.setAttribute("data-correct", shuffled[i].isCorrect ? "1" : "0");
+          btn.onclick = function () { checkAnswer(this.getAttribute("data-correct") === "1"); };
+          answers.appendChild(btn);
+        }
+        renderCities();
+        movePlayer();
+      }
+      function checkAnswer(isCorrect) {
+        if (answeredCorrectly) return;
+        if (isCorrect) {
+          answeredCorrectly = true;
+          feedback.textContent = "כל הכבוד! תשובה נכונה 🎉";
+          feedback.className = "feedback ok";
+          nextBtn.classList.remove("hidden");
+          if (musicOn) { beep(659,0,0.12,0.06); beep(784,0.12,0.14,0.06); }
+        } else {
+          feedback.textContent = "לא נכון, נסו שוב 🙂";
+          feedback.className = "feedback bad";
+          if (musicOn) beep(220,0,0.18,0.04);
+        }
+      }
+      function nextStep() {
+        var city = route[cityIndex];
+        if (questionIndex < city.questions.length - 1) questionIndex++;
+        else if (cityIndex < route.length - 1) { cityIndex++; questionIndex = 0; }
+        else {
+          feedback.textContent = "סיימתם את המסע בישראל! אלופים 🏆";
+          feedback.className = "feedback ok";
+          nextBtn.classList.add("hidden");
+          saveProgress();
+          return;
+        }
+        saveProgress();
+        renderQuestion();
+      }
+      function restartGame() {
+        cityIndex = 0;
+        questionIndex = 0;
+        saveProgress();
+        setupCard.classList.add("hidden");
+        gameArea.classList.remove("hidden");
+        renderQuestion();
+        window.scrollTo(0, 0);
+      }
+      function startGame() {
+        saveProgress();
+        if (!musicOn) startMusic();
+        setupCard.classList.add("hidden");
+        gameArea.classList.remove("hidden");
+        renderQuestion();
+        window.scrollTo(0, 0);
+      }
+
+      function init() {
+        loadProgress();
+        bindCharacterButtons();
+        updateCharacterButtons();
+        updateMusicButtons();
+        startBtn.onclick = startGame;
+        resetBtnTop.onclick = restartGame;
+        nextBtn.onclick = nextStep;
+        restartBtn.onclick = restartGame;
+        musicBtn.onclick = toggleMusic;
+        musicBtnGame.onclick = toggleMusic;
+
+        if ("serviceWorker" in navigator) {
+          window.addEventListener("load", function () {
+            navigator.serviceWorker.register("./sw.js").catch(function () {});
+          });
+        }
+      }
+
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+      else init();
+    })();
+  </script>
+</body>
+</html>
